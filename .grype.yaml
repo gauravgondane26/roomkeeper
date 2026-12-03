@@ -8,4 +8,9 @@ only-fixed: true
 # Accepted vulnerabilities, each with why it doesn't apply, for example:
 #   - vulnerability: CVE-2026-12345
 #     reason: only reachable through XML parsing, which the app never does
-ignore: []
+ignore:
+  - vulnerability: CVE-2026-133325
+    reason: >-
+      Tomcat's fix is 11.0.30, which isn't on Maven Central yet (checked 2026-12-03; the
+      newest is 11.0.29, pinned in pom.xml). Remove this once 11.0.30 is out and pinned
+

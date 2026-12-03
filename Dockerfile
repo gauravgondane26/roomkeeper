@@ -20,7 +20,8 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -ntp package -DskipTests \
 # Runtime stage: JRE only, non-root, one layer per Spring Boot jar layer
 # (dependencies change rarely, application code changes often)
 FROM eclipse-temurin:25-jre-alpine
-RUN addgroup -S app && adduser -S app -G app
+# Alpine's security fixes (OpenSSL, zlib, busybox) land before the base image is rebuilt
+RUN apk upgrade --no-cache && addgroup -S app && adduser -S app -G app
 WORKDIR /app
 
 COPY --from=build /workspace/extracted/dependencies/ ./
