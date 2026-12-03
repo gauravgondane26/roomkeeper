@@ -70,6 +70,8 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.POST, "/webhook/payment").permitAll()
 				// Health probes for load balancers and container health checks
 				.requestMatchers(HttpMethod.GET, "/livez", "/readyz").permitAll()
+				// Uptime monitors probe with HEAD (UptimeRobot's free plan can't send GET)
+				.requestMatchers(HttpMethod.HEAD, "/livez", "/readyz").permitAll()
 				// Actuator only answers on the management port, which isn't published; on the
 				// public port these paths are 404
 				.requestMatchers("/actuator", "/actuator/**").permitAll()

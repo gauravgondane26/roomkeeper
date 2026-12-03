@@ -33,6 +33,13 @@ class ActuatorLockdownIT extends AbstractIntegrationTest {
 		}
 	}
 
+	// Uptime monitors such as UptimeRobot's free plan probe with HEAD, which they can't change
+	@Test
+	void theHealthProbesAnswerHeadRequests() {
+		api().when().head("/livez").then().statusCode(200);
+		api().when().head("/readyz").then().statusCode(200);
+	}
+
 	@Test
 	void theManagementPortServesHealthAndPrometheus() {
 		management().when().get("/actuator/health").then().statusCode(200).body("status", equalTo("UP"));
