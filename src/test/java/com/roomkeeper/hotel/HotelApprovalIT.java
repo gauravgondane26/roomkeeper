@@ -5,12 +5,14 @@ import java.util.Map;
 import com.roomkeeper.testsupport.AbstractIntegrationTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static com.roomkeeper.testsupport.HotelBuilder.aHotel;
 import static com.roomkeeper.testsupport.RoomBuilder.aRoom;
 import static com.roomkeeper.testsupport.UserBuilder.aUser;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.empty;
@@ -133,12 +135,20 @@ class HotelApprovalIT extends AbstractIntegrationTest {
 	@Test
 	void reviewedHotelsShowWhoReviewedThem() {
 		moderate("approve", Map.of()).statusCode(200);
-		long last = queue("APPROVED", 0, 1).extract().jsonPath().getLong("totalHotels") - 1;
 
-		queue("APPROVED", (int) last, 1)
-			.body("hotels[0].id", equalTo((int) hotelId))
-			.body("hotels[0].reviewedBy.email", equalTo(signedInEmail(adminToken())))
-			.body("hotels[0].reviewedAt", notNullValue());
+		// Look it up by id: the queue sorts by createdAt, which other test classes' clock moves
+		// can put after this hotel's
+		long total = queue("APPROVED", 0, 1).extract().jsonPath().getLong("totalHotels");
+		Map<String, Object> reviewed = null;
+		for (int page = 0; reviewed == null && page * 50L < total; page++) {
+			reviewed = queue("APPROVED", page, 50).extract().jsonPath()
+				.getMap("hotels.find { it.id == " + hotelId + " }");
+		}
+
+		assertThat(reviewed).isNotNull();
+		assertThat(reviewed).extractingByKey("reviewedBy").asInstanceOf(InstanceOfAssertFactories.MAP)
+			.containsEntry("email", signedInEmail(adminToken()));
+		assertThat(reviewed.get("reviewedAt")).isNotNull();
 	}
 
 	@Test
